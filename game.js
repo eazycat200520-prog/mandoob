@@ -662,7 +662,7 @@
     leg(fA[0], fA[1], false);
 
     // delivery box held in front
-    var boxX = 2, boxY = -47, bw = 26, bh = 22;
+    var boxX = 4, boxY = -40, bw = 22, bh = 18;
     ctx.save();
     ctx.translate(boxX, boxY);
     ctx.rotate(air ? -0.06 : Math.sin(ph) * 0.05);
@@ -671,11 +671,11 @@
     ctx.fillStyle = '#a9743f';
     ctx.fillRect(0, bh - 5, bw, 5);
     ctx.fillStyle = 'rgba(255,255,255,.75)';
-    ctx.fillRect(bw * 0.42, 0, 4, bh);
+    ctx.fillRect(bw * 0.44, 0, 3.5, bh);
     ctx.fillStyle = TURQ;
-    ctx.fillRect(bw - 11, 4, 8, 8);
+    ctx.fillRect(bw - 9, 3, 7, 7);
     ctx.fillStyle = 'rgba(255,255,255,.85)';
-    ctx.fillRect(bw - 9.5, 7, 5, 2);
+    ctx.fillRect(bw - 7.8, 5.6, 4.4, 1.8);
     ctx.restore();
 
     // arms reaching to the box
@@ -683,10 +683,10 @@
     ctx.lineWidth = 5;
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(6, -44); ctx.lineTo(14, -36); ctx.stroke();
+    ctx.moveTo(6, -44); ctx.lineTo(15, -33); ctx.stroke();
     ctx.strokeStyle = skinDark;
     ctx.beginPath();
-    ctx.moveTo(2, -43); ctx.lineTo(12, -28); ctx.stroke();
+    ctx.moveTo(2, -43); ctx.lineTo(11, -26); ctx.stroke();
 
     // head
     var hy = -62;
@@ -1285,7 +1285,6 @@
           G.score += 6;
           sparkle(sx + pu.w / 2, pu.y + pu.h / 2, 'rgba(255,214,102,');
           Audio_.coin();
-          toast('ميدالية', sx + pu.w / 2, pu.y - 10, '#ffd166');
         }
       }
       for (i = 0; i < G.windows.length; i++) {
@@ -1299,7 +1298,7 @@
           G.score += 30;
           sparkle(sx + wn.w / 2, wn.y + wn.h / 2, 'rgba(150,240,180,');
           Audio_.deliver();
-          toast('تسليم', sx + wn.w / 2, wn.y - 18, '#7ef0b0');
+          toast('تسليم', sx + wn.w / 2, wn.y - 40, '#7ef0b0');
         }
       }
 
