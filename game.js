@@ -3,7 +3,7 @@
   'use strict';
 
   var W = 360, H = 640;
-  var GROUND = 508;            // ground line (player feet)
+  var GROUND = 508;            // ground line (player feet), recomputed in fit()
   var canvas = document.getElementById('game');
   var ctx = canvas.getContext('2d');
   var stage = document.getElementById('stage');
@@ -13,14 +13,17 @@
   function fit() {
     var vw = stage.clientWidth || window.innerWidth;
     var vh = stage.clientHeight || window.innerHeight;
-    var s = Math.min(vw / W, vh / H);
-    var cw = Math.round(W * s), ch = Math.round(H * s);
+    if (!vw || !vh) return;
     view.dpr = Math.min(window.devicePixelRatio || 1, 2);
-    view.scale = (cw / W) * view.dpr;
-    canvas.style.width = cw + 'px';
-    canvas.style.height = ch + 'px';
-    canvas.width = Math.round(cw * view.dpr);
-    canvas.height = Math.round(ch * view.dpr);
+    var s = vw / W;
+    H = Math.max(600, Math.min(920, Math.round(vh / s)));
+    GROUND = H - 132;
+    canvas.style.width = vw + 'px';
+    canvas.style.height = Math.round(H * s) + 'px';
+    canvas.width = Math.round(vw * view.dpr);
+    canvas.height = Math.round(H * s * view.dpr);
+    view.scale = s * view.dpr;
+    if (G && G.player && !G.player.air) G.player.y = GROUND;
   }
   window.addEventListener('resize', fit);
   window.addEventListener('orientationchange', function () { setTimeout(fit, 120); });
@@ -324,14 +327,14 @@
         var h = 150 + hash(seed + i * 3.7) * 110;
         var top = baseY - h;
         var tone = hash(seed + i * 5.1);
-        ctx.fillStyle = tone > 0.55 ? '#1d2b45' : (tone > 0.28 ? '#233350' : '#2a3652');
+        ctx.fillStyle = tone > 0.55 ? '#2b3d5e' : (tone > 0.28 ? '#33456a' : '#3a4a6d');
         ctx.fillRect(x, top, w, h);
 
         // parapet cap with gold rim light
-        ctx.fillStyle = '#141f36';
+        ctx.fillStyle = '#1b2942';
         ctx.fillRect(x - 4, top - 8, w + 8, 10);
-        ctx.fillStyle = 'rgba(255,209,102,.35)';
-        ctx.fillRect(x - 4, top - 8, w + 8, 2);
+        ctx.fillStyle = 'rgba(255,209,102,.6)';
+        ctx.fillRect(x - 4, top - 8, w + 8, 2.5);
 
         // mashrabiya windows
         var cols = Math.max(2, Math.floor(w / 42));
@@ -343,10 +346,10 @@
             var wy = top + 18 + r * 50;
             if (wy + wh > baseY - 14) continue;
             var lit = hash(seed + i * 7 + c * 3 + r * 11);
-            if (lit > 0.42) {
+            if (lit > 0.34) {
               ctx.fillStyle = lit > 0.72 ? 'rgba(255,203,112,.92)' : 'rgba(46,196,182,.55)';
             } else {
-              ctx.fillStyle = 'rgba(10,16,30,.85)';
+              ctx.fillStyle = 'rgba(12,20,36,.9)';
             }
             ctx.fillRect(wx, wy, ww, wh);
             // lattice
@@ -527,8 +530,8 @@
   function drawGround(off, d) {
     // roof slab
     var g = ctx.createLinearGradient(0, GROUND, 0, GROUND + 46);
-    g.addColorStop(0, '#3a4256');
-    g.addColorStop(1, '#222a3c');
+    g.addColorStop(0, '#4a5468');
+    g.addColorStop(1, '#2a3346');
     ctx.fillStyle = g;
     ctx.fillRect(0, GROUND, W, 46);
 
@@ -553,7 +556,7 @@
     }
 
     // parapet edge
-    ctx.fillStyle = '#1a2236';
+    ctx.fillStyle = '#232d44';
     ctx.fillRect(0, GROUND + 46, W, 14);
     ctx.fillStyle = 'rgba(255,209,102,.3)';
     ctx.fillRect(0, GROUND + 46, W, 2);
@@ -1354,7 +1357,7 @@
     drawToasts();
     ctx.restore();
 
-    drawHUD();
+    if (G.state === 'play' || G.state === 'over') drawHUD();
 
     if (G.flash > 0) {
       ctx.fillStyle = 'rgba(220,60,40,' + (G.flash * 0.35) + ')';
