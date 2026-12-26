@@ -1,10 +1,10 @@
 /* مندوب — offline cache */
-var CACHE = 'mandoob-v4';
+var CACHE = 'mandoob-v5';
 var ASSETS = [
   './',
   'index.html',
-  'style.css',
-  'game.js',
+  'style.css?v=4',
+  'game.js?v=4',
   'manifest.json',
   'icons/icon-192.png',
   'icons/icon-512.png',
@@ -47,7 +47,7 @@ self.addEventListener('fetch', function (e) {
   }
 
   e.respondWith(
-    caches.match(e.request, { ignoreSearch: true }).then(function (hit) {
+    caches.match(e.request).then(function (hit) {
       if (hit) return hit;
       return fetch(e.request).then(function (res) {
         var copy = res.clone();
