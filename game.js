@@ -529,60 +529,76 @@
   /* ---------------- the roof we run on ---------------- */
   function drawGround(off, d) {
     // roof slab
-    var g = ctx.createLinearGradient(0, GROUND, 0, GROUND + 46);
-    g.addColorStop(0, '#4a5468');
-    g.addColorStop(1, '#2a3346');
+    var g = ctx.createLinearGradient(0, GROUND, 0, GROUND + 60);
+    g.addColorStop(0, '#556076');
+    g.addColorStop(0.4, '#3d485f');
+    g.addColorStop(1, '#2b3448');
     ctx.fillStyle = g;
-    ctx.fillRect(0, GROUND, W, 46);
+    ctx.fillRect(0, GROUND, W, 60);
 
-    // gold rim light along the edge
-    ctx.fillStyle = 'rgba(255,209,102,.55)';
+    // gold rim light on the running edge
+    ctx.fillStyle = 'rgba(255,209,102,.7)';
     ctx.fillRect(0, GROUND, W, 2.5);
 
-    // tile joints scrolling
-    ctx.strokeStyle = 'rgba(12,18,30,.55)';
+    // concrete tile joints
+    ctx.strokeStyle = 'rgba(14,20,34,.5)';
     ctx.lineWidth = 1.4;
-    var tile = 46, to = off % tile;
+    var tile = 52, to = off % tile;
     for (var x = -to; x < W + tile; x += tile) {
-      ctx.beginPath(); ctx.moveTo(x, GROUND + 2); ctx.lineTo(x - 8, GROUND + 46); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x, GROUND + 3); ctx.lineTo(x - 9, GROUND + 60); ctx.stroke();
     }
-    ctx.beginPath(); ctx.moveTo(0, GROUND + 24); ctx.lineTo(W, GROUND + 24); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, GROUND + 31); ctx.lineTo(W, GROUND + 31); ctx.stroke();
 
-    // pebbles / patches
-    for (var i = 0; i < 10; i++) {
-      var px = ((i * 97 - off * 1) % (W + 60) + W + 60) % (W + 60) - 30;
-      ctx.fillStyle = 'rgba(255,255,255,.05)';
-      ctx.fillRect(px, GROUND + 10 + (i % 3) * 9, 7, 2);
+    // pebbles
+    for (var i2 = 0; i2 < 12; i2++) {
+      var px = ((i2 * 97 - off) % (W + 60) + W + 60) % (W + 60) - 30;
+      ctx.fillStyle = 'rgba(255,255,255,.07)';
+      ctx.fillRect(px, GROUND + 12 + (i2 % 3) * 13, 8, 2);
     }
 
-    // parapet edge
-    ctx.fillStyle = '#232d44';
-    ctx.fillRect(0, GROUND + 46, W, 14);
-    ctx.fillStyle = 'rgba(255,209,102,.3)';
-    ctx.fillRect(0, GROUND + 46, W, 2);
+    // parapet wall at the edge of the roof
+    var py = GROUND + 60;
+    ctx.fillStyle = '#1e2639';
+    ctx.fillRect(0, py, W, 32);
+    ctx.fillStyle = 'rgba(255,209,102,.45)';
+    ctx.fillRect(0, py, W, 2);
+    // parapet blocks
+    var bo = off % 64;
+    ctx.strokeStyle = 'rgba(8,12,22,.65)';
+    for (var bx = -bo; bx < W + 64; bx += 64) {
+      ctx.beginPath(); ctx.moveTo(bx, py + 2); ctx.lineTo(bx, py + 32); ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(46,196,182,.16)';
+    ctx.fillRect(0, py + 30, W, 2);
 
-    // the city far below
-    var dg = ctx.createLinearGradient(0, GROUND + 60, 0, H);
-    dg.addColorStop(0, '#0a1122');
-    dg.addColorStop(1, '#050912');
+    // the drop: downtown rooftops far below
+    var dy = py + 32;
+    var dg = ctx.createLinearGradient(0, dy, 0, H);
+    dg.addColorStop(0, '#0b1326');
+    dg.addColorStop(0.5, '#080f1e');
+    dg.addColorStop(1, '#04080f');
     ctx.fillStyle = dg;
-    ctx.fillRect(0, GROUND + 60, W, H - GROUND - 60);
+    ctx.fillRect(0, dy, W, H - dy);
 
-    // tiny street lights below
-    var lo = (off * 0.6) % 64;
-    for (var lx = -lo; lx < W + 64; lx += 64) {
-      var ly = GROUND + 96 + ((lx * 7) % 40);
-      var lg = ctx.createRadialGradient(lx, ly, 0.5, lx, ly, 13);
-      lg.addColorStop(0, 'rgba(255,190,110,.5)');
-      lg.addColorStop(1, 'rgba(255,190,110,0)');
-      ctx.fillStyle = lg;
-      ctx.beginPath(); ctx.arc(lx, ly, 13, 0, 6.3); ctx.fill();
+    // distant rooftops with lit windows
+    var period = 92;
+    var startK = Math.floor((off * 0.55) / period) - 1;
+    for (var k = startK; k < startK + Math.ceil(W / period) + 3; k++) {
+      var seed = k * 7.3;
+      var rx = k * period - off * 0.55;
+      var rh = 14 + hash(seed) * 26;
+      var rw = 26 + hash(seed + 1.7) * 26;
+      ctx.fillStyle = '#0d1626';
+      ctx.fillRect(rx, dy + 8 - rh, rw, rh + 20);
+      for (var wr = 0; wr < 3; wr++) {
+        for (var wc = 0; wc < 3; wc++) {
+          if (hash(seed + wr * 3.1 + wc * 5.7) > 0.62) {
+            ctx.fillStyle = hash(seed + wr + wc) > 0.65 ? 'rgba(255,196,110,.55)' : 'rgba(46,196,182,.35)';
+            ctx.fillRect(rx + 5 + wc * 8, dy + 6 - rh + wr * 8, 4, 5);
+          }
+        }
+      }
     }
-    // faint car streaks
-    ctx.fillStyle = 'rgba(46,196,182,.22)';
-    ctx.fillRect(((120 - off * 0.9) % (W + 80) + W + 80) % (W + 80) - 40, GROUND + 118, 30, 2);
-    ctx.fillStyle = 'rgba(255,120,110,.22)';
-    ctx.fillRect(((280 - off * 1.3) % (W + 80) + W + 80) % (W + 80) - 40, GROUND + 134, 24, 2);
   }
 
   /* ---------------- the runner ---------------- */
@@ -728,30 +744,30 @@
     var t = G.time;
 
     if (o.type === 'hole') {
-      // gap in the roof
       ctx.save();
-      ctx.fillStyle = '#05080f';
+      // the gap
+      ctx.fillStyle = '#04070d';
       ctx.beginPath();
-      ctx.moveTo(x, GROUND + 2);
-      ctx.lineTo(x + 6, GROUND - 3);
-      ctx.lineTo(x + o.w - 6, GROUND - 3);
-      ctx.lineTo(x + o.w, GROUND + 2);
-      ctx.lineTo(x + o.w - 4, GROUND + 14);
-      ctx.lineTo(x + 4, GROUND + 14);
+      ctx.moveTo(x - 2, GROUND + 1);
+      ctx.lineTo(x + 8, GROUND - 4);
+      ctx.lineTo(x + o.w - 8, GROUND - 4);
+      ctx.lineTo(x + o.w + 2, GROUND + 1);
+      ctx.lineTo(x + o.w - 6, GROUND + 22);
+      ctx.lineTo(x + 6, GROUND + 22);
       ctx.closePath();
       ctx.fill();
-      // warm light from below
-      var g = ctx.createLinearGradient(0, GROUND - 2, 0, GROUND + 14);
-      g.addColorStop(0, 'rgba(255,170,90,0)');
-      g.addColorStop(1, 'rgba(255,170,90,.35)');
-      ctx.fillStyle = g;
-      ctx.fillRect(x + 4, GROUND - 2, o.w - 8, 16);
-      // broken edges
-      ctx.strokeStyle = 'rgba(255,209,102,.5)';
-      ctx.lineWidth = 1.6;
+      // warm light leaking up from the flat below
+      var hg = ctx.createLinearGradient(0, GROUND + 2, 0, GROUND + 20);
+      hg.addColorStop(0, 'rgba(255,170,90,.06)');
+      hg.addColorStop(1, 'rgba(255,170,90,.34)');
+      ctx.fillStyle = hg;
+      ctx.fillRect(x + 5, GROUND + 2, o.w - 10, 20);
+      // broken concrete edges
+      ctx.strokeStyle = 'rgba(255,209,102,.75)';
+      ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.moveTo(x + 1, GROUND + 2); ctx.lineTo(x + 7, GROUND - 2);
-      ctx.moveTo(x + o.w - 1, GROUND + 2); ctx.lineTo(x + o.w - 7, GROUND - 2);
+      ctx.moveTo(x - 2, GROUND + 1); ctx.lineTo(x + 8, GROUND - 4);
+      ctx.moveTo(x + o.w + 2, GROUND + 1); ctx.lineTo(x + o.w - 8, GROUND - 4);
       ctx.stroke();
       ctx.restore();
       return;
@@ -1269,7 +1285,7 @@
           G.score += 6;
           sparkle(sx + pu.w / 2, pu.y + pu.h / 2, 'rgba(255,214,102,');
           Audio_.coin();
-          toast('+ميدالية', sx + pu.w / 2, pu.y - 8, '#ffd166');
+          toast('ميدالية', sx + pu.w / 2, pu.y - 10, '#ffd166');
         }
       }
       for (i = 0; i < G.windows.length; i++) {
@@ -1283,7 +1299,7 @@
           G.score += 30;
           sparkle(sx + wn.w / 2, wn.y + wn.h / 2, 'rgba(150,240,180,');
           Audio_.deliver();
-          toast('تسليم! +30', sx + wn.w / 2, wn.y - 18, '#7ef0b0');
+          toast('تسليم', sx + wn.w / 2, wn.y - 18, '#7ef0b0');
         }
       }
 
