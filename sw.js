@@ -1,5 +1,5 @@
 /* مندوب — offline cache */
-var CACHE = 'mandoob-v1';
+var CACHE = 'mandoob-v3';
 var ASSETS = [
   './',
   'index.html',
