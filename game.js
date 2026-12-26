@@ -1402,6 +1402,10 @@
   refreshBest();
   requestAnimationFrame(frame);
 
+  if (location.search.indexOf('dev=1') > -1) {
+    window.__mandoob = { get state() { return G; }, jump: jump, start: startGame };
+  }
+
   if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
     window.addEventListener('load', function () {
       navigator.serviceWorker.register('sw.js').catch(function () { });
