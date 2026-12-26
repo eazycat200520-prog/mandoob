@@ -1,5 +1,5 @@
 /* مندوب — offline cache */
-var CACHE = 'mandoob-v3';
+var CACHE = 'mandoob-v4';
 var ASSETS = [
   './',
   'index.html',
@@ -31,6 +31,21 @@ self.addEventListener('activate', function (e) {
 
 self.addEventListener('fetch', function (e) {
   if (e.request.method !== 'GET') return;
+
+  // pages: network first so a new version always shows up
+  if (e.request.mode === 'navigate') {
+    e.respondWith(
+      fetch(e.request).then(function (res) {
+        var copy = res.clone();
+        caches.open(CACHE).then(function (c) { c.put('index.html', copy); }).catch(function () { });
+        return res;
+      }).catch(function () {
+        return caches.match('index.html');
+      })
+    );
+    return;
+  }
+
   e.respondWith(
     caches.match(e.request, { ignoreSearch: true }).then(function (hit) {
       if (hit) return hit;
@@ -38,8 +53,6 @@ self.addEventListener('fetch', function (e) {
         var copy = res.clone();
         caches.open(CACHE).then(function (c) { c.put(e.request, copy); }).catch(function () { });
         return res;
-      }).catch(function () {
-        return caches.match('index.html');
       });
     })
   );
