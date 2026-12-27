@@ -1662,8 +1662,8 @@
 
     drawSky();
     drawFar();
-    drawSidesStage();
     drawRoof();
+    drawSidesStage();
     if (stage().key === 'city') drawDecor();
 
     var items = [];
