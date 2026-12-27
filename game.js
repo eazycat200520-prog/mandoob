@@ -126,7 +126,7 @@
 
   function newGame() {
     return {
-      state: 'menu', t: 0, speed: 9.2, travelled: 0, dist: 0,
+      state: 'menu', t: 0, speed: 9.2, travelled: 0, dist: 0, stage: 0, stageEnd: 360, introT: 0,
       score: 0, medals: 0, deliveries: 0,
       best: parseInt(store('mandoob_best') || '0', 10) || 0,
       lane: 0, x: 0, targetX: 0,
@@ -984,7 +984,11 @@
     }
   ];
 
-  function stage() { return STAGES[Math.min(G.stage, STAGES.length - 1)]; }
+  function stage() {
+    var i = Math.floor(G.stage);
+    if (!isFinite(i) || i < 0) i = 0;
+    return STAGES[Math.min(i, STAGES.length - 1)];
+  }
 
   /* ---------------- side scenery per stage ---------------- */
   function drawSidesStage() {
