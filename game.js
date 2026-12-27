@@ -5,9 +5,9 @@
   var W = 360, H = 780;
   var FOCAL = 340;          // focal length in px
   var HORIZON = 234;        // horizon line, set in fit()
-  var CAM_Y = 2.9;         // camera height above the roof
+  var CAM_Y = 2.75;         // camera height above the roof
   var LANE_W = 1.06;        // world units between lanes
-  var PLAYER_Z = 4.6;      // where the runner stands in depth
+  var PLAYER_Z = 4.25;      // where the runner stands in depth
   var SPAWN_Z = 62;
 
   var canvas = document.getElementById('game');
@@ -419,7 +419,7 @@
             var s2 = zscale(cz);
             ctx.fillStyle = cloths[(q + idx) % 4];
             ctx.globalAlpha = 0.85;
-            ctx.fillRect(sx(xIn, cz), sy(by, cz), Math.max(2, s2 * 0.5), Math.max(3, s2 * 0.62));
+            ctx.fillRect(sx(xIn, cz), sy(by, cz), Math.max(2, s2 * 0.32), Math.max(3, s2 * 0.42));
             ctx.globalAlpha = 1;
           }
         }
@@ -803,7 +803,7 @@
     var bob = Math.sin(G.time * 0.08 + m.ph) * 0.06;
     ctx.save();
     ctx.translate(x, y + bob * s);
-    ctx.scale(s * 0.5, s * 0.5);
+    ctx.scale(s * 0.024, s * 0.024);
     var g = ctx.createRadialGradient(0, 0, 1, 0, 0, 34);
     g.addColorStop(0, 'rgba(255,214,102,.5)');
     g.addColorStop(1, 'rgba(255,214,102,0)');
@@ -1478,11 +1478,6 @@
     ctx.fillStyle = st.accent;
     ctx.fillText(String(G.medals), 56, 44);
 
-    // stage chip
-    ctx.textAlign = 'center';
-    ctx.font = '700 12px "Cairo",sans-serif';
-    ctx.fillStyle = 'rgba(255,255,255,.62)';
-    ctx.fillText('المرحلة ' + (G.stage + 1) + ' · ' + st.name, W / 2, 30);
     ctx.restore();
   }
 
