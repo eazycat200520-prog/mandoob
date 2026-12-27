@@ -973,6 +973,7 @@
     var bob = Math.sin(G.time * 0.08 + m.ph) * 0.06;
     var spin = Math.cos(G.time * 0.09 + m.ph);
     ctx.save();
+    if (m.z < 3.2) ctx.globalAlpha = clamp((m.z - 1.6) / 1.6, 0, 1);
     ctx.translate(x, y + bob * s);
     ctx.scale(s * 0.045, s * 0.045);
 
