@@ -94,7 +94,7 @@
       src.start(t);
     },
     jump: function () { this.blip(400, 760, 0.15, 'triangle', 0.2); },
-    djump: function () { this.blip(640, 1080, 0.15, 'triangle', 0.18); },
+    djump: function () { this.noise(0.16, 0.09); this.blip(760, 1500, 0.2, 'square', 0.14); },
     slide: function () { this.noise(0.18, 0.1); },
     lane: function () { this.blip(520, 620, 0.07, 'sine', 0.1); },
     medal: function () { this.blip(980, 1340, 0.09, 'square', 0.12); var s = this; setTimeout(function () { s.blip(1340, 1580, 0.08, 'square', 0.09); }, 70); },
@@ -131,7 +131,7 @@
       best: parseInt(store('mandoob_best') || '0', 10) || 0,
       lane: 0, x: 0, targetX: 0,
       y: 0, vy: 0, air: false, jumps: 0,
-      slide: 0, phase: 0,
+      slide: 0, phase: 0, sq: 1, lean: 0, trail: [], medalPulse: 0,
       obstacles: [], medalsArr: [], balconies: [], particles: [], toasts: [],
       sinceObs: 0, sinceMedal: 0, sinceBalcony: 0,
       shake: 0, flash: 0, camOff: 0, speedLines: 0, time: 0
@@ -154,11 +154,11 @@
   function doJump() {
     if (G.state !== 'play') return;
     if (!G.air) {
-      G.vy = 7.3; G.air = true; G.jumps = 1; G.slide = 0;
+      G.vy = 7.3; G.air = true; G.jumps = 1; G.slide = 0; G.sq = 1.26;
       A.jump(); puff();
     } else if (G.jumps < 2) {
-      G.vy = 6.2; G.jumps = 2;
-      A.djump(); ring();
+      G.vy = 6.2; G.jumps = 2; G.sq = 1.32;
+      A.djump(); ring(); G.trail.length = 0;
     }
   }
 
@@ -328,99 +328,203 @@
   }
 
   /* ---------------- side buildings ---------------- */
+  function faceQuad(x, z1, z2, yTop, yBot, fill, stroke) {
+    ctx.beginPath();
+    ctx.moveTo(sx(x, z1), sy(yTop, z1));
+    ctx.lineTo(sx(x, z2), sy(yTop, z2));
+    ctx.lineTo(sx(x, z2), sy(yBot, z2));
+    ctx.lineTo(sx(x, z1), sy(yBot, z1));
+    ctx.closePath();
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1; ctx.stroke(); }
+  }
+
+  var WALLS = ['#1e2b46', '#243452', '#1b2740', '#2a3a58', '#22304c', '#1d3048'];
+  var LIGHTS = ['rgba(255,203,112,', 'rgba(255,236,190,', 'rgba(95,214,208,', 'rgba(255,170,120,'];
+
   function drawCitySides() {
     var travel = G.travelled;
-    var SEG = 9;                       // depth of one building block
+    var SEG = 8;
     var first = Math.floor(travel / SEG);
+
     for (var side = -1; side <= 1; side += 2) {
-      for (var n = 0; n < 6; n++) {
+      for (var n = 5; n >= 0; n--) {
         var idx = first + n;
         var z1 = idx * SEG - travel + 1.4;
-        var z2 = z1 + SEG - 0.35;
+        var z2 = z1 + SEG - 0.45;
         if (z2 < 1.2) continue;
         var zA = Math.max(1.2, z1);
         var seed = idx * 17.3 + (side > 0 ? 51.7 : 3.1);
-        var height = 7 + hash(seed) * 11;
-        var inset = 2.35 + hash(seed + 1.9) * 0.9;
+        var height = 6.2 + hash(seed) * 11.5;
+        var inset = 2.28 + hash(seed + 1.9) * 0.95;
         var xIn = side * inset;
+        var style = Math.floor(hash(seed + 9.1) * 4);
+        var wall = WALLS[Math.floor(hash(seed + 6.2) * WALLS.length)];
 
-        var near = zA < 16;
-        var col = hash(seed + 5.5) > 0.5 ? '#1b2740' : '#22304c';
-        ctx.fillStyle = col;
-        ctx.beginPath();
-        ctx.moveTo(sx(xIn, zA), sy(height, zA));
-        ctx.lineTo(sx(xIn, z2), sy(height, z2));
-        ctx.lineTo(sx(xIn, z2), sy(-3, z2));
-        ctx.lineTo(sx(xIn, zA), sy(-3, zA));
-        ctx.closePath();
-        ctx.fill();
+        // ---- wall ----
+        faceQuad(xIn, zA, z2, height, -3, wall);
 
-        // parapet lip with gold rim
-        ctx.strokeStyle = 'rgba(255,209,102,.55)';
-        ctx.lineWidth = near ? 2 : 1;
+        // parapet band + gold rim light
+        faceQuad(xIn, zA, z2, height + 0.45, height, '#131d31');
+        ctx.strokeStyle = 'rgba(255,209,102,.6)';
+        ctx.lineWidth = zscale(zA) > 30 ? 2 : 1;
         ctx.beginPath();
-        ctx.moveTo(sx(xIn, zA), sy(height, zA));
-        ctx.lineTo(sx(xIn, z2), sy(height, z2));
+        ctx.moveTo(sx(xIn, zA), sy(height + 0.45, zA));
+        ctx.lineTo(sx(xIn, z2), sy(height + 0.45, z2));
         ctx.stroke();
 
-        if (!near) continue;
-
-        // mashrabiya windows down the facade
-        var rows = Math.min(6, Math.floor(height / 1.9));
-        for (var r2 = 0; r2 < rows; r2++) {
-          for (var c2 = 0; c2 < 3; c2++) {
-            var wz = zA + 0.9 + c2 * 2.6;
-            if (wz > z2 - 0.6) continue;
-            var wy = 1.5 + r2 * 1.9;
-            if (wy > height - 1.2) continue;
-            var lit = hash(seed + r2 * 3.7 + c2 * 7.1);
-            var p1 = { x: sx(xIn, wz), y: sy(wy + 1.15, wz) };
-            var p2 = { x: sx(xIn, wz + 1.5), y: sy(wy + 1.15, wz + 1.5) };
-            var p3 = { x: sx(xIn, wz + 1.5), y: sy(wy, wz + 1.5) };
-            var p4 = { x: sx(xIn, wz), y: sy(wy, wz) };
-            ctx.fillStyle = lit > 0.42
-              ? (lit > 0.72 ? 'rgba(255,203,112,.92)' : 'rgba(46,196,182,.5)')
-              : 'rgba(9,15,28,.85)';
+        // roof clutter on top
+        var rc = hash(seed + 11.3);
+        if (rc > 0.72) {
+          var rz = zA + (z2 - zA) * 0.4;
+          var rs = zscale(rz);
+          ctx.fillStyle = '#16233c';
+          ctx.fillRect(sx(xIn, rz) - side * rs * 0.28, sy(height + 1.5, rz), rs * 0.5, rs * 0.42);
+          ctx.fillStyle = 'rgba(255,209,102,.25)';
+          ctx.fillRect(sx(xIn, rz) - side * rs * 0.28, sy(height + 1.5, rz), rs * 0.5, 2);
+        } else if (rc > 0.5) {
+          var pz = zA + (z2 - zA) * 0.6;
+          var ps = zscale(pz);
+          for (var pl = 0; pl < 3; pl++) {
+            ctx.strokeStyle = pl % 2 ? '#2f7a4e' : '#276a44';
+            ctx.lineWidth = Math.max(1, ps * 0.03);
             ctx.beginPath();
-            ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y);
-            ctx.lineTo(p3.x, p3.y); ctx.lineTo(p4.x, p4.y);
-            ctx.closePath(); ctx.fill();
-            // lattice cross
-            if (lit > 0.42) {
-              ctx.strokeStyle = 'rgba(90,60,26,.55)';
-              ctx.lineWidth = 1;
-              ctx.beginPath();
-              ctx.moveTo((p1.x + p4.x) / 2, (p1.y + p4.y) / 2);
-              ctx.lineTo((p2.x + p3.x) / 2, (p2.y + p3.y) / 2);
-              ctx.stroke();
-            }
-            // gold frame
-            ctx.strokeStyle = 'rgba(255,209,102,.35)';
-            ctx.lineWidth = 1;
-            ctx.beginPath();
-            ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y);
-            ctx.lineTo(p3.x, p3.y); ctx.lineTo(p4.x, p4.y);
-            ctx.closePath(); ctx.stroke();
+            ctx.moveTo(sx(xIn, pz) - side * ps * 0.1, sy(height + 0.45, pz));
+            ctx.lineTo(sx(xIn, pz) - side * ps * (0.15 + pl * 0.12), sy(height + 0.95 + pl * 0.12, pz));
+            ctx.stroke();
           }
         }
 
-        // balcony with laundry
-        if (hash(seed + 8.3) > 0.45 && height > 9) {
-          var bz = zA + 2.2;
-          var by = 4.6;
-          var b1 = { x: sx(xIn, bz), y: sy(by, bz) };
-          var b2 = { x: sx(xIn, bz + 3.4), y: sy(by, bz + 3.4) };
-          ctx.strokeStyle = 'rgba(12,18,32,.9)';
-          ctx.lineWidth = Math.max(1, zscale(bz) * 0.06);
-          ctx.beginPath(); ctx.moveTo(b1.x, b1.y); ctx.lineTo(b2.x, b2.y); ctx.stroke();
-          var cloths = ['#e0554f', '#ffd166', '#2ec4b6', '#f5f2ea'];
-          for (var q = 0; q < 3; q++) {
-            var cz = bz + 0.5 + q * 1.05;
-            var s2 = zscale(cz);
-            ctx.fillStyle = cloths[(q + idx) % 4];
-            ctx.globalAlpha = 0.85;
-            ctx.fillRect(sx(xIn, cz), sy(by, cz), Math.max(2, s2 * 0.32), Math.max(3, s2 * 0.42));
-            ctx.globalAlpha = 1;
+        if (zA > 24) continue;
+
+        // ---- windows ----
+        var rows = Math.min(6, Math.floor((height - 1.6) / 1.85));
+        var cols = Math.max(2, Math.floor((z2 - zA) / 2.4));
+        for (var r = 0; r < rows; r++) {
+          for (var c = 0; c < cols; c++) {
+            var wz = zA + 0.8 + c * ((z2 - zA - 1.6) / cols);
+            var wy = 1.5 + r * 1.85;
+            if (wy + 1.0 > height - 0.4) continue;
+            var litSeed = hash(seed + r * 3.7 + c * 7.1);
+            var lit = litSeed > 0.4;
+            var lightCol = LIGHTS[Math.floor(hash(seed + r * 1.7 + c * 2.9) * LIGHTS.length)];
+
+            if (!lit) {
+              faceQuad(xIn, wz, wz + 0.85, wy + 1.0, wy, 'rgba(8,13,24,.9)', 'rgba(255,209,102,.18)');
+              continue;
+            }
+
+            var alpha = 0.65 + hash(seed + r + c) * 0.3;
+            faceQuad(xIn, wz, wz + 0.85, wy + 1.0, wy, lightCol + alpha + ')', 'rgba(255,209,102,.3)');
+
+            // window furniture varies: mashrabiya lattice / shutters / curtain
+            var kindW = Math.floor(hash(seed + r * 5.3 + c * 9.7) * 3);
+            if (kindW === 0) {
+              // mashrabiya lattice
+              ctx.strokeStyle = 'rgba(90,60,26,.6)';
+              ctx.lineWidth = 1;
+              for (var g2 = 1; g2 < 4; g2++) {
+                var t2 = g2 / 4;
+                ctx.beginPath();
+                ctx.moveTo(sx(xIn, wz + t2 * 0.85), sy(wy + 1.0, wz + t2 * 0.85));
+                ctx.lineTo(sx(xIn, wz + t2 * 0.85), sy(wy, wz + t2 * 0.85));
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(sx(xIn, wz), sy(wy + t2 * 1.0, wz));
+                ctx.lineTo(sx(xIn, wz + 0.85), sy(wy + t2 * 1.0, wz + 0.85));
+                ctx.stroke();
+              }
+            } else if (kindW === 1) {
+              // half-open shutter
+              faceQuad(xIn, wz, wz + 0.4, wy + 1.0, wy, 'rgba(20,28,44,.75)');
+            } else {
+              // curtain silhouette
+              faceQuad(xIn, wz + 0.45, wz + 0.85, wy + 1.0, wy, 'rgba(20,28,44,.55)');
+            }
+          }
+        }
+
+        // ---- balconies with laundry ----
+        if (hash(seed + 8.3) > 0.38 && height > 8) {
+          var brow = 1 + Math.floor(hash(seed + 4.4) * Math.max(1, rows - 1));
+          var bz1 = zA + 1.1, bz2 = bz1 + 2.6;
+          if (bz2 < z2) {
+            var by = 1.4 + brow * 1.85;
+            faceQuad(xIn, bz1, bz2, by, by - 0.12, '#0e1728');
+            ctx.strokeStyle = 'rgba(255,209,102,.35)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(sx(xIn, bz1), sy(by, bz1));
+            ctx.lineTo(sx(xIn, bz2), sy(by, bz2));
+            ctx.stroke();
+            // rail
+            ctx.strokeStyle = 'rgba(180,195,215,.35)';
+            for (var rl = 0; rl < 4; rl++) {
+              var rz2 = bz1 + 0.3 + rl * 0.7;
+              ctx.beginPath();
+              ctx.moveTo(sx(xIn, rz2), sy(by, rz2));
+              ctx.lineTo(sx(xIn, rz2), sy(by + 0.55, rz2));
+              ctx.stroke();
+            }
+            // laundry on the line
+            var cloths = ['#e0554f', '#ffd166', '#2ec4b6', '#f5f2ea'];
+            for (var q = 0; q < 3; q++) {
+              var cz = bz1 + 0.5 + q * 0.75;
+              var cs = zscale(cz);
+              ctx.fillStyle = cloths[(q + idx) % 4];
+              ctx.globalAlpha = 0.9;
+              ctx.fillRect(sx(xIn, cz), sy(by + 0.55, cz), Math.max(2, cs * 0.3), Math.max(3, cs * 0.42));
+              ctx.globalAlpha = 1;
+            }
+          }
+        }
+
+        // ---- air conditioners ----
+        if (hash(seed + 3.3) > 0.45) {
+          var acRow = Math.floor(hash(seed + 12.1) * Math.max(1, rows));
+          var acz = zA + 0.6 + hash(seed + 14.7) * Math.max(0.4, (z2 - zA - 1.4));
+          var acy = 1.2 + acRow * 1.85;
+          if (acy < height - 0.6) {
+            faceQuad(xIn, acz, acz + 0.55, acy + 0.35, acy, '#9aa6b4', 'rgba(30,40,55,.6)');
+          }
+        }
+
+        // ---- ground floor: door or shop ----
+        if (zA < 12) {
+          if (style === 2) {
+            // shop front with awning and sign
+            var sz1 = zA + 0.5, sz2 = Math.min(z2 - 0.4, zA + 4.2);
+            faceQuad(xIn, sz1, sz2, 2.5, 0.05, 'rgba(255,214,150,.22)');
+            // awning stripes
+            var stripes = Math.max(3, Math.floor((sz2 - sz1) / 0.55));
+            for (var st2 = 0; st2 < stripes; st2++) {
+              var sza = sz1 + st2 * ((sz2 - sz1) / stripes);
+              var szb = sza + (sz2 - sz1) / stripes;
+              faceQuad(xIn, sza, szb, 2.95, 2.45, st2 % 2 ? '#e0554f' : '#f5f0e3');
+            }
+            // sign board
+            faceQuad(xIn, sz1, sz2, 3.35, 3.0, 'rgba(255,209,102,.85)');
+            ctx.fillStyle = 'rgba(60,40,20,.85)';
+            for (var ch = 0; ch < 3; ch++) {
+              var chz = sz1 + 0.6 + ch * 0.9;
+              var chs = zscale(chz);
+              ctx.fillRect(sx(xIn, chz), sy(3.24, chz), Math.max(2, chs * 0.14), Math.max(2, chs * 0.1));
+            }
+            // warm light spilling out
+            var lg2 = ctx.createLinearGradient(sx(xIn, sz1), sy(0, sz1), sx(xIn, sz1), sy(1.6, sz1));
+            lg2.addColorStop(0, 'rgba(255,196,110,.35)');
+            lg2.addColorStop(1, 'rgba(255,196,110,0)');
+            ctx.fillStyle = lg2;
+            ctx.fillRect(sx(xIn, sz1), sy(1.6, sz1), Math.max(2, zscale(sz1) * 1.2), zscale(sz1) * 1.6);
+          } else {
+            // doorway
+            var dz = zA + 1.2 + hash(seed + 2.2) * 2;
+            faceQuad(xIn, dz, dz + 0.95, 2.1, 0.02, '#0b1322', 'rgba(255,209,102,.45)');
+            var dl = ctx.createLinearGradient(sx(xIn, dz), sy(0, dz), sx(xIn, dz), sy(1.2, dz));
+            dl.addColorStop(0, 'rgba(255,186,96,.3)');
+            dl.addColorStop(1, 'rgba(255,186,96,0)');
+            ctx.fillStyle = dl;
+            ctx.fillRect(sx(xIn, dz), sy(1.2, dz), Math.max(2, zscale(dz) * 0.95), zscale(dz) * 1.2);
           }
         }
       }
@@ -565,21 +669,36 @@
     var air = G.air;
     var swing = air ? 0.6 : Math.sin(G.phase);
 
-    // shadow on the roof
-    var sh = clamp(1 - G.y / 2.4, 0.22, 1);
+    // shadow on the roof: tighter and darker on the ground, softer in the air
+    var sh = clamp(1 - G.y / 2.6, 0.25, 1);
     ctx.save();
-    ctx.globalAlpha = 0.32 * sh;
+    ctx.globalAlpha = 0.42 * sh;
     ctx.fillStyle = '#000';
     ctx.beginPath();
-    ctx.ellipse(sx(G.x, PLAYER_Z), sy(0, PLAYER_Z), s * 0.34 * sh, s * 0.1 * sh, 0, 0, 6.3);
+    ctx.ellipse(sx(G.x, PLAYER_Z), sy(0, PLAYER_Z), s * 0.36 * sh, s * 0.11 * sh, 0, 0, 6.3);
     ctx.fill();
     ctx.restore();
+
+    // motion trail while airborne
+    for (var ti = G.trail.length - 1; ti >= 0; ti--) {
+      var tr = G.trail[ti];
+      var a0 = 0.20 * (1 - ti / (G.trail.length + 1));
+      ctx.save();
+      ctx.globalAlpha = a0;
+      ctx.fillStyle = '#f0a13c';
+      ctx.beginPath();
+      ctx.ellipse(sx(tr.x, PLAYER_Z), sy(tr.y, PLAYER_Z) - s * 0.8, s * 0.22, s * 0.72, 0, 0, 6.3);
+      ctx.fill();
+      ctx.restore();
+    }
 
     ctx.save();
     ctx.translate(px, py);
     ctx.scale(s, s);
+    var sq = G.sq || 1;
+    ctx.scale(1 / Math.sqrt(sq), sq);
     if (G.slide > 0) ctx.scale(1.14, 0.6);
-    if (air) ctx.rotate(clamp(-G.vy * 0.018, -0.1, 0.13));
+    if (G.lean) ctx.rotate(G.lean);
 
     var skin = '#e6b184', skinD = '#c9905f';
     var vest = '#f0a13c', vestD = '#cf8125';
@@ -808,37 +927,73 @@
   /* ---------------- medals ---------------- */
   function spawnMedals() {
     var lane = Math.floor(Math.random() * 3) - 1;
-    var count = 3 + Math.floor(Math.random() * 3);
-    var arc = Math.random() < 0.5;
+    var count = 4 + Math.floor(Math.random() * 3);
+    var arc = Math.random() < 0.55;
+    var z0 = 26 + Math.random() * 8;
     for (var i = 0; i < count; i++) {
       G.medalsArr.push({
-        lane: lane, z: SPAWN_Z + i * 2.2,
-        y: arc ? 0.9 + Math.sin((i / (count - 1)) * Math.PI) * 0.8 : 0.9,
+        lane: lane, z: z0 + i * 2.0,
+        y: arc ? 0.95 + Math.sin((i / (count - 1)) * Math.PI) * 0.75 : 0.95,
         taken: false, ph: Math.random() * 6.3
       });
+    }
+    // a second lane line of coins sometimes, so there is always something to chase
+    if (Math.random() < 0.4) {
+      var l2 = lane === 0 ? (Math.random() < 0.5 ? -1 : 1) : 0;
+      for (var j = 0; j < 3; j++) {
+        G.medalsArr.push({
+          lane: l2, z: z0 + 6 + j * 2.0, y: 0.95,
+          taken: false, ph: Math.random() * 6.3
+        });
+      }
     }
   }
 
   function drawMedal(m, x, y, s) {
     var bob = Math.sin(G.time * 0.08 + m.ph) * 0.06;
+    var spin = Math.cos(G.time * 0.09 + m.ph);
     ctx.save();
     ctx.translate(x, y + bob * s);
-    ctx.scale(s * 0.024, s * 0.024);
-    var g = ctx.createRadialGradient(0, 0, 1, 0, 0, 34);
-    g.addColorStop(0, 'rgba(255,214,102,.5)');
-    g.addColorStop(1, 'rgba(255,214,102,0)');
+    ctx.scale(s * 0.045, s * 0.045);
+
+    // glow
+    var g = ctx.createRadialGradient(0, 0, 2, 0, 0, 46);
+    g.addColorStop(0, 'rgba(255,214,102,.55)');
+    g.addColorStop(0.55, 'rgba(255,190,80,.18)');
+    g.addColorStop(1, 'rgba(255,190,80,0)');
     ctx.fillStyle = g;
-    ctx.beginPath(); ctx.arc(0, 0, 34, 0, 6.3); ctx.fill();
-    ctx.fillStyle = '#e0554f';
-    ctx.beginPath(); ctx.moveTo(-9, -17); ctx.lineTo(-1, 0); ctx.lineTo(-11, 0); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#2ec4b6';
-    ctx.beginPath(); ctx.moveTo(9, -17); ctx.lineTo(1, 0); ctx.lineTo(11, 0); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.arc(0, 0, 46, 0, 6.3); ctx.fill();
+
+    // spinning coin
+    ctx.scale(0.25 + Math.abs(spin) * 0.75, 1);
     ctx.fillStyle = '#ffd166';
-    ctx.beginPath(); ctx.arc(0, 2, 15, 0, 6.3); ctx.fill();
+    ctx.beginPath(); ctx.arc(0, 0, 17, 0, 6.3); ctx.fill();
     ctx.fillStyle = '#e0a52a';
-    ctx.beginPath(); ctx.arc(0, 2, 11, 0, 6.3); ctx.fill();
-    ctx.fillStyle = '#fff0b8';
-    ctx.beginPath(); ctx.arc(-4, -2, 3.4, 0, 6.3); ctx.fill();
+    ctx.beginPath(); ctx.arc(0, 0, 13, 0, 6.3); ctx.fill();
+    ctx.fillStyle = '#ffd166';
+    ctx.beginPath(); ctx.arc(0, 0, 11, 0, 6.3); ctx.fill();
+    // star
+    ctx.fillStyle = '#a9741a';
+    ctx.beginPath();
+    for (var i2 = 0; i2 < 5; i2++) {
+      var a1 = -Math.PI / 2 + i2 * (Math.PI * 2 / 5);
+      var a2 = a1 + Math.PI / 5;
+      ctx.lineTo(Math.cos(a1) * 6.4, Math.sin(a1) * 6.4);
+      ctx.lineTo(Math.cos(a2) * 2.8, Math.sin(a2) * 2.8);
+    }
+    ctx.closePath(); ctx.fill();
+    // shine sweep
+    var sh2 = ((G.time * 0.04 + m.ph) % 1);
+    ctx.globalAlpha = 0.5 * (1 - Math.abs(sh2 * 2 - 1));
+    ctx.fillStyle = '#fff8e1';
+    ctx.beginPath();
+    ctx.ellipse(-6 + sh2 * 12, -6, 3, 10, 0.5, 0, 6.3);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    // rim
+    ctx.strokeStyle = 'rgba(255,248,225,.8)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.arc(0, 0, 17, 0, 6.3); ctx.stroke();
     ctx.restore();
   }
 
@@ -1497,10 +1652,15 @@
     ctx.fillStyle = '#fff0b8';
     ctx.beginPath(); ctx.arc(-2.6, -2.6, 2.2, 0, 6.3); ctx.fill();
     ctx.restore();
+    ctx.save();
+    ctx.translate(56, 44);
+    var pulse = 1 + Math.max(0, G.medalPulse) * 0.35;
+    ctx.scale(pulse, pulse);
     ctx.textAlign = 'left';
     ctx.font = '800 22px "Cairo",sans-serif';
-    ctx.fillStyle = st.accent;
-    ctx.fillText(String(G.medals), 56, 44);
+    ctx.fillStyle = G.medalPulse > 0.15 ? '#fff8e1' : st.accent;
+    ctx.fillText(String(G.medals), 0, 0);
+    ctx.restore();
 
     ctx.restore();
   }
@@ -1552,12 +1712,25 @@
       G.vy -= 22 * dt;
       G.y += G.vy * dt;
       if (G.y <= 0) {
-        G.y = 0; G.vy = 0; G.air = false; G.jumps = 0;
+        G.y = 0; G.vy = 0; G.air = false; G.jumps = 0; G.sq = 0.74;
         puff();
       }
     }
     if (G.slide > 0) G.slide = Math.max(0, G.slide - dt);
     G.phase += (0.32 * G.speed) / 9;
+
+    // squash & stretch easing
+    G.sq += (1 - G.sq) * 0.18;
+    G.lean = G.air ? clamp(-G.vy * 0.02, -0.16, 0.2) : 0;
+    if (G.medalPulse > 0) G.medalPulse -= 0.06;
+
+    // motion trail
+    if (G.air) {
+      G.trail.unshift({ x: G.x, y: G.y, sq: G.sq });
+      if (G.trail.length > 5) G.trail.pop();
+    } else if (G.trail.length) {
+      G.trail.pop();
+    }
 
     // spawns
     var gap = Math.max(7.5, 17 - G.dist * 0.012 - G.stage * 1.1);
@@ -1587,6 +1760,7 @@
         if (Math.abs(G.y - m.y) < 0.85) {
           m.taken = true;
           G.medals++;
+          G.medalPulse = 1;
           G.score += 6;
           var px = sx(m.lane * LANE_W, m.z), py = sy(m.y, m.z);
           sparkle(px, py);
