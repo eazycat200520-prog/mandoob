@@ -395,6 +395,26 @@
           }
         }
 
+        // floor bands + base band give the facade rhythm
+        var bands = Math.floor(height / 1.85);
+        for (var bi = 1; bi <= bands; bi++) {
+          var by2 = bi * 1.85;
+          ctx.strokeStyle = 'rgba(8,13,24,.55)';
+          ctx.lineWidth = zscale(zA) > 26 ? 2 : 1;
+          ctx.beginPath();
+          ctx.moveTo(sx(xIn, zA), sy(by2, zA));
+          ctx.lineTo(sx(xIn, z2), sy(by2, z2));
+          ctx.stroke();
+        }
+        faceQuad(xIn, zA, z2, 1.05, -0.2, 'rgba(8,13,24,.45)');
+        // lit edge down the near corner
+        ctx.strokeStyle = 'rgba(255,209,102,.22)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(sx(xIn, zA), sy(height, zA));
+        ctx.lineTo(sx(xIn, zA), sy(-0.2, zA));
+        ctx.stroke();
+
         if (zA > 24) continue;
 
         // ---- windows ----
