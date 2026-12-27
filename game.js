@@ -5,7 +5,7 @@
   var W = 360, H = 780;
   var FOCAL = 340;          // focal length in px
   var HORIZON = 234;        // horizon line, set in fit()
-  var CAM_Y = 2.75;         // camera height above the roof
+  var CAM_Y = 3.7;         // camera height above the roof
   var LANE_W = 1.06;        // world units between lanes
   var PLAYER_Z = 4.25;      // where the runner stands in depth
   var SPAWN_Z = 62;
@@ -460,7 +460,7 @@
     // roof tiles scrolling with depth
     var band = 2.4;
     var off = G.travelled % band;
-    ctx.strokeStyle = 'rgba(12,18,30,.5)';
+    ctx.strokeStyle = 'rgba(255,255,255,.055)';
     ctx.lineWidth = 1.2;
     for (var z = 1.6; z < 46; z += band) {
       var zz = z - off;
@@ -478,6 +478,26 @@
       ctx.beginPath();
       ctx.moveTo(sx(s3 * 0.9, 2), sy(0, 2));
       ctx.lineTo(sx(s3 * 0.9, 40), sy(0, 40));
+      ctx.stroke();
+    }
+
+    // low parapets framing the track
+    for (var sp = -1; sp <= 1; sp += 2) {
+      var xw = sp * (LANE_W * 1.5 + 0.16);
+      var zNear = 1.3, zFar = 60;
+      var pA = { x: sx(xw, zNear), y: sy(0, zNear) };
+      var pB = { x: sx(xw, zFar), y: sy(0, zFar) };
+      var pC = { x: sx(xw, zFar), y: sy(0.42, zFar) };
+      var pD = { x: sx(xw, zNear), y: sy(0.42, zNear) };
+      ctx.fillStyle = '#1b2437';
+      ctx.beginPath();
+      ctx.moveTo(pA.x, pA.y); ctx.lineTo(pB.x, pB.y);
+      ctx.lineTo(pC.x, pC.y); ctx.lineTo(pD.x, pD.y);
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,209,102,.75)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(pD.x, pD.y); ctx.lineTo(pC.x, pC.y);
       ctx.stroke();
     }
 
@@ -551,7 +571,7 @@
     ctx.globalAlpha = 0.32 * sh;
     ctx.fillStyle = '#000';
     ctx.beginPath();
-    ctx.ellipse(sx(G.x, PLAYER_Z), sy(0, PLAYER_Z), s * 0.4 * sh, s * 0.13 * sh, 0, 0, 6.3);
+    ctx.ellipse(sx(G.x, PLAYER_Z), sy(0, PLAYER_Z), s * 0.34 * sh, s * 0.1 * sh, 0, 0, 6.3);
     ctx.fill();
     ctx.restore();
 
@@ -563,7 +583,7 @@
 
     var skin = '#e6b184', skinD = '#c9905f';
     var vest = '#f0a13c', vestD = '#cf8125';
-    var shorts = '#22304a';
+    var shorts = '#33486e';
     var cap = '#d94f4f', capD = '#a83a3a';
 
     var fA = air ? [0.2, -0.16] : [0.12 + swing * 0.2, -Math.max(0, swing) * 0.1];
@@ -580,7 +600,7 @@
       ctx.stroke();
       ctx.fillStyle = back ? '#cfd6e0' : '#f2ede2';
       ctx.beginPath();
-      ctx.ellipse(fx + 0.03, fy + 0.01, 0.12, 0.06, 0, 0, 6.3);
+      ctx.ellipse(fx + 0.03, fy + 0.01, 0.095, 0.045, 0, 0, 6.3);
       ctx.fill();
     }
 
