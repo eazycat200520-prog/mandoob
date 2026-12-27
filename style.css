@@ -66,3 +66,28 @@ canvas{display:block;border-radius:0;touch-action:none;background:#0d1b2a}
 }
 .stat-label{font-size:12px;opacity:.75}
 .stat-value{font-size:22px;font-weight:800;color:#ffd166}
+
+/* stage intro banner */
+.stage-intro{
+  position:absolute;inset:0;z-index:7;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  text-align:center;color:#fff;pointer-events:none;
+  background:radial-gradient(90% 60% at 50% 45%,rgba(6,12,22,.72) 0%,rgba(6,12,22,.25) 60%,rgba(6,12,22,0) 100%);
+}
+.stage-intro.hidden{display:none}
+.stage-intro span:first-child{
+  font-size:15px;font-weight:700;color:#cfe8ff;opacity:.85;letter-spacing:1px;
+}
+.stage-intro #stageName{
+  font-size:52px;font-weight:800;color:#ffd166;line-height:1.1;
+  text-shadow:0 3px 0 #b8731d,0 10px 26px rgba(0,0,0,.6);
+}
+.stage-intro #stageSub{font-size:15px;font-weight:600;color:#dbe9f7;opacity:.85}
+.stage-intro.pop{animation:popIn .45s ease-out}
+@keyframes popIn{
+  0%{opacity:0;transform:scale(.9)}
+  60%{opacity:1;transform:scale(1.03)}
+  100%{opacity:1;transform:scale(1)}
+}
+.over-stage{font-size:14px;color:#dbe9f7;opacity:.85;margin-top:-6px}
+.over-stage span{color:#ffd166;font-weight:800}
