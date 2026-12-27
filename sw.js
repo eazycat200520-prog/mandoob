@@ -1,10 +1,10 @@
 /* مندوب — offline cache */
-var CACHE = 'mandoob-v19';
+var CACHE = 'mandoob-v20';
 var ASSETS = [
   './',
   'index.html',
   'style.css?v=12',
-  'game.js?v=18',
+  'game.js?v=19',
   'manifest.json',
   'icons/icon-192.png',
   'icons/icon-512.png',
