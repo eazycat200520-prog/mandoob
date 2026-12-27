@@ -652,16 +652,16 @@
     ctx.fillStyle = cap;
     ctx.beginPath(); ctx.arc(0, hy - 0.05, 0.22, Math.PI * 1.02, Math.PI * 1.98); ctx.fill();
     ctx.fillStyle = capD;
-    ctx.beginPath(); ctx.ellipse(0.15, hy - 0.07, 0.14, 0.055, -0.08, 0, 6.3); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(0.15, hy - 0.13, 0.15, 0.05, -0.1, 0, 6.3); ctx.fill();
     ctx.fillStyle = cap;
     ctx.beginPath(); ctx.arc(0, hy - 0.24, 0.055, 0, 6.3); ctx.fill();
     // face
     ctx.fillStyle = '#241a14';
-    ctx.beginPath(); ctx.arc(0.12, hy - 0.02, 0.032, 0, 6.3); ctx.fill();
+    ctx.beginPath(); ctx.arc(0.11, hy + 0.03, 0.034, 0, 6.3); ctx.fill();
     ctx.strokeStyle = '#241a14';
     ctx.lineWidth = 0.028;
-    ctx.beginPath(); ctx.moveTo(0.07, hy - 0.1); ctx.lineTo(0.16, hy - 0.09); ctx.stroke();
-    ctx.beginPath(); ctx.arc(0.07, hy + 0.05, 0.07, 0.15 * Math.PI, 0.8 * Math.PI); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0.06, hy - 0.05); ctx.lineTo(0.15, hy - 0.04); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0.06, hy + 0.09, 0.065, 0.15 * Math.PI, 0.8 * Math.PI); ctx.stroke();
 
     ctx.restore();
   }
@@ -1803,6 +1803,10 @@
   fit();
   refreshBest();
   requestAnimationFrame(frame);
+
+  if (location.search.indexOf('dev=1') > -1) {
+    window.__m = { get s() { return G; }, start: startGame, stages: STAGES };
+  }
 
   if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
     window.addEventListener('load', function () {
