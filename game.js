@@ -418,8 +418,8 @@
         if (zA > 24) continue;
 
         // ---- windows ----
-        var rows = Math.min(6, Math.floor((height - 1.6) / 1.85));
-        var cols = Math.max(2, Math.floor((z2 - zA) / 2.4));
+        var rows = Math.min(8, Math.floor((height - 1.6) / 1.85));
+        var cols = Math.max(3, Math.floor((z2 - zA) / 1.8));
         for (var r = 0; r < rows; r++) {
           for (var c = 0; c < cols; c++) {
             var wz = zA + 0.8 + c * ((z2 - zA - 1.6) / cols);
@@ -435,7 +435,7 @@
             }
 
             var alpha = 0.65 + hash(seed + r + c) * 0.3;
-            faceQuad(xIn, wz, wz + 0.85, wy + 1.0, wy, lightCol + alpha + ')', 'rgba(255,209,102,.3)');
+            faceQuad(xIn, wz, wz + 0.85, wy + 1.0, wy, lightCol + alpha + ')', 'rgba(255,209,102,.55)');
 
             // window furniture varies: mashrabiya lattice / shutters / curtain
             var kindW = Math.floor(hash(seed + r * 5.3 + c * 9.7) * 3);
@@ -702,12 +702,12 @@
     // motion trail while airborne
     for (var ti = G.trail.length - 1; ti >= 0; ti--) {
       var tr = G.trail[ti];
-      var a0 = 0.20 * (1 - ti / (G.trail.length + 1));
+      var a0 = 0.13 * (1 - ti / (G.trail.length + 1));
       ctx.save();
       ctx.globalAlpha = a0;
       ctx.fillStyle = '#f0a13c';
       ctx.beginPath();
-      ctx.ellipse(sx(tr.x, PLAYER_Z), sy(tr.y, PLAYER_Z) - s * 0.8, s * 0.22, s * 0.72, 0, 0, 6.3);
+      ctx.ellipse(sx(tr.x, PLAYER_Z), sy(tr.y, PLAYER_Z) - s * 0.8, s * 0.18, s * 0.6, 0, 0, 6.3);
       ctx.fill();
       ctx.restore();
     }
