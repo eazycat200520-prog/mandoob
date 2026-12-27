@@ -72,7 +72,7 @@ canvas{display:block;border-radius:0;touch-action:none;background:#0d1b2a}
   position:absolute;inset:0;z-index:7;
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
   text-align:center;color:#fff;pointer-events:none;
-  background:radial-gradient(90% 60% at 50% 45%,rgba(6,12,22,.72) 0%,rgba(6,12,22,.25) 60%,rgba(6,12,22,0) 100%);
+  background:radial-gradient(85% 55% at 50% 45%,rgba(4,8,16,.9) 0%,rgba(4,8,16,.6) 55%,rgba(4,8,16,0) 100%);
 }
 .stage-intro.hidden{display:none}
 .stage-intro span:first-child{
