@@ -12,12 +12,12 @@
 
   var canvas = document.getElementById('game');
   var ctx = canvas.getContext('2d');
-  var stage = document.getElementById('stage');
+  var stageEl = document.getElementById('stage');
   var view = { scale: 1, dpr: 1 };
 
   function fit() {
-    var vw = stage.clientWidth || window.innerWidth;
-    var vh = stage.clientHeight || window.innerHeight;
+    var vw = stageEl.clientWidth || window.innerWidth;
+    var vh = stageEl.clientHeight || window.innerHeight;
     if (!vw || !vh) return;
     view.dpr = Math.min(window.devicePixelRatio || 1, 2);
     var s = vw / W;
